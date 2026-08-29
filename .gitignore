@@ -1,0 +1,4 @@
+.env
+.venv/
+study_guide.pdf
+__pycache__/

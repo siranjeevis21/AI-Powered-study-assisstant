@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Study Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Ambient background glow elements -->
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+    <div class="ambient-glow glow-3"></div>
+
+    <div class="container">
+        <header class="app-header">
+            <div class="logo-badge">
+                <span class="badge-icon">✨</span>
+                <span class="badge-text">AI POWERED</span>
+            </div>
+            <h1>AI Study Assistant</h1>
+            <p class="subtitle">Turn raw notes into structured, comprehensive study guides in seconds.</p>
+        </header>
+
+        <main class="app-card">
+            <form id="generate-form" action="/generate" method="POST">
+                <div class="input-group">
+                    <label for="notes">
+                        <span class="label-text">Your Raw Notes</span>
+                        <span class="label-hint">Paste notes, transcripts, or text below</span>
+                    </label>
+                    <div class="textarea-wrapper">
+                        <textarea
+                            id="notes"
+                            name="notes"
+                            placeholder="Paste your study notes or text here..."
+                            required
+                        ></textarea>
+                        <div class="textarea-footer">
+                            <span id="char-count">0 characters</span>
+                            <span class="shortcut-tip">Press Ctrl + Enter to generate</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submit-btn">
+                    <span>Generate Study Guide</span>
+                    <svg class="btn-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M5 12H19M19 12L12 5M19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </form>
+        </main>
+
+        {% if study_guide %}
+        <section class="result-card fade-in" id="results">
+            <div class="result-header">
+                <h2>
+                    <span class="header-icon">📖</span>
+                    <span>Synthesized Study Guide</span>
+                </h2>
+                <a href="{{ url_for('download') }}" class="download-btn">
+                    <svg class="download-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M21 15V19C21 19.5304 20.7893 20.0391 20.4142 20.4142C20.0391 20.7893 19.5304 21 19 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V15M17 10L12 15M12 15L7 10M12 15V3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>Download PDF</span>
+                </a>
+            </div>
+
+            <div class="study-guide-content">
+                {% for line in study_guide.split('\n') %}
+                    {% if line.strip() %}
+                        {% set trimmed = line.strip() %}
+                        {% if trimmed.startswith('###') %}
+                            <h3>{{ trimmed.replace('###', '') | safe }}</h3>
+                        {% elif trimmed.startswith('##') %}
+                            <h2>{{ trimmed.replace('##', '') | safe }}</h2>
+                        {% elif trimmed.startswith('#') %}
+                            <h1>{{ trimmed.replace('#', '') | safe }}</h1>
+                        {% elif trimmed.startswith('-') or trimmed.startswith('*') %}
+                            <div class="list-item">
+                                <span class="bullet">✦</span>
+                                <p>{{ trimmed[1:] | safe }}</p>
+                            </div>
+                        {% else %}
+                            <p class="body-line">{{ trimmed | safe }}</p>
+                        {% endif %}
+                    {% else %}
+                        <div class="line-break"></div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+    </div>
+
+    <!-- Beautiful Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loader-content">
+            <div class="glow-spinner">
+                <div></div>
+                <div></div>
+                <div></div>
+                <div></div>
+            </div>
+            <h3>Synthesizing Study Guide</h3>
+            <p>Using Gemini to analyze, summarize, and format your notes...</p>
+        </div>
+    </div>
+
+    <script>
+        // Character counter
+        const textarea = document.getElementById('notes');
+        const charCount = document.getElementById('char-count');
+        
+        if (textarea && charCount) {
+            textarea.addEventListener('input', () => {
+                charCount.textContent = `${textarea.value.length} character${textarea.value.length !== 1 ? 's' : ''}`;
+            });
+            // Allow Ctrl+Enter to submit
+            textarea.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    e.preventDefault();
+                    document.getElementById('generate-form').submit();
+                }
+            });
+        }
+
+        // Show loading spinner on form submit
+        const form = document.getElementById('generate-form');
+        const overlay = document.getElementById('loading-overlay');
+        if (form && overlay) {
+            form.addEventListener('submit', () => {
+                overlay.classList.add('active');
+            });
+        }
+
+        // Smooth scroll to results if present
+        window.addEventListener('DOMContentLoaded', () => {
+            const resultsSection = document.getElementById('results');
+            if (resultsSection) {
+                resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    </script>
+</body>
+</html>
